@@ -227,7 +227,10 @@ class AsgiTestcase:
     def test_asyncapi_pure_asgi(self) -> None:
         broker = self.get_broker()
 
-        app = Starlette(routes=[Mount("/", make_asyncapi_asgi(AsyncAPI(broker)))])
+        handlers = make_asyncapi_asgi(AsyncAPI(broker))
+        app = Starlette(
+            routes=[Mount("/", handlers[0]), Mount("/asyncapi.json", handlers[1])]
+        )
 
         with TestClient(app) as client:
             response = client.get("/")

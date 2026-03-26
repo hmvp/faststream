@@ -23,6 +23,7 @@ ASYNCAPI_TRY_IT_PLUGIN_URL = "https://cdn.jsdelivr.net/npm/asyncapi-try-it-plugi
 
 def get_asyncapi_html(
     schema: "Specification",
+    json_path: str = "/asyncapi.json",
     sidebar: bool = True,
     info: bool = True,
     servers: bool = True,
@@ -38,6 +39,10 @@ def get_asyncapi_html(
     try_it_out_url: str = "asyncapi/try",
 ) -> str:
     """Generate HTML for displaying an AsyncAPI document."""
+    schema_data = {
+        "url": json_path,
+        "options": {"method": "GET", "mode": "cors"},
+    }
     config = {
         "show": {
             "sidebar": sidebar,
@@ -62,7 +67,7 @@ def get_asyncapi_html(
         <script src="{asyncapi_js_url}"></script>
         <script src="{try_it_out_plugin_url}"></script>
         <script>
-            const schema = {schema.to_json()};
+            const schema = {json_dumps(schema_data).decode()};
             const config = {json_dumps(config).decode()};
             const endpoint = {try_it_out_url!r};
             const plugin = window.AsyncApiTryItPlugin.createTryItOutPlugin({{
@@ -84,7 +89,10 @@ def get_asyncapi_html(
         </script>"""
 
     else:
-        standalone_config = {"schema": schema.to_json(), "config": config}
+        standalone_config = {
+            "schema": schema_data,
+            "config": config,
+        }
         plugins_js = f"""
         <script src="{asyncapi_js_url}"></script>
         <script>

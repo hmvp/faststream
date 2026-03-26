@@ -32,6 +32,7 @@ class AsyncAPIRoute:
         messages: bool = True,
         schemas: bool = True,
         errors: bool = True,
+        json_path: str = "/asyncapi.json",
         expand_message_examples: bool = True,
         asyncapi_js_url: str = ASYNCAPI_JS_DEFAULT_URL,
         asyncapi_css_url: str = ASYNCAPI_CSS_DEFAULT_URL,
@@ -40,6 +41,7 @@ class AsyncAPIRoute:
         try_it_out_url: str | None = None,
     ) -> None:
         self.path = path
+        self.json_path = json_path
 
         self.description = description
         self.tags = tags
@@ -68,13 +70,15 @@ class AsyncAPIRoute:
             return path
         return AsyncAPIRoute(path)
 
-    def __call__(self, schema: "SpecificationFactory") -> "GetHandler":
-        return make_asyncapi_asgi(
+    def __call__(self, schema: "SpecificationFactory") -> dict[str, "GetHandler"]:
+
+        handlers = make_asyncapi_asgi(
             schema,
             description=self.description,
             tags=self.tags,
             unique_id=self.unique_id,
             include_in_schema=self.include_in_schema,
+            json_path=self.json_path,
             sidebar=self.sidebar,
             info=self.info,
             servers=self.servers,
@@ -89,3 +93,5 @@ class AsyncAPIRoute:
             try_it_out=self.try_it_out,
             try_it_out_url=self.try_it_out_url,
         )
+
+        return {self.path: handlers[0], self.json_path: handlers[1]}

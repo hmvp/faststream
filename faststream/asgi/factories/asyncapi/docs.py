@@ -23,6 +23,7 @@ def make_asyncapi_asgi(
     unique_id: str | None = None,
     include_in_schema: bool = True,
     *,
+    json_path: str = "/asyncapi.json",
     sidebar: bool = True,
     info: bool = True,
     servers: bool = True,
@@ -36,9 +37,11 @@ def make_asyncapi_asgi(
     try_it_out_plugin_url: str = ASYNCAPI_TRY_IT_PLUGIN_URL,
     try_it_out: bool = True,
     try_it_out_url: str = "asyncapi/try",
-) -> "GetHandler":
+) -> tuple["GetHandler", ...]:
     """Create AsyncAPI documentation ASGI handler."""
     cached_docs: str | None = None
+    cached_json: str | None = None
+    specification = schema.to_specification()
 
     @get(
         include_in_schema=include_in_schema,
@@ -50,7 +53,8 @@ def make_asyncapi_asgi(
         nonlocal cached_docs
         if not cached_docs:
             cached_docs = get_asyncapi_html(
-                schema.to_specification(),
+                specification,
+                json_path=json_path,
                 sidebar=sidebar,
                 info=info,
                 servers=servers,
@@ -72,4 +76,16 @@ def make_asyncapi_asgi(
             {"Content-Type": "text/html; charset=utf-8"},
         )
 
-    return docs
+    @get(include_in_schema=False)
+    async def json(scope: Scope) -> AsgiResponse:
+        nonlocal cached_json
+        if not cached_json:
+            cached_json = specification.to_json()
+
+        return AsgiResponse(
+            cached_json.encode("utf-8"),
+            200,
+            {"Content-Type": "application/json; charset=utf-8"},
+        )
+
+    return (docs, json)

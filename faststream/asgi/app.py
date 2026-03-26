@@ -125,9 +125,9 @@ class AsgiFastStream(Application):
 
         if asyncapi_path:
             asyncapi_route = AsyncAPIRoute.ensure_route(asyncapi_path)
-            handler = asyncapi_route(self.schema)
-            handler.set_logger(logger)
-            self.routes.append((asyncapi_route.path, handler))
+            for path, handler in asyncapi_route(self.schema).items():
+                handler.set_logger(logger)
+                self.routes.append((path, handler))
 
             if asyncapi_route.try_it_out and self.broker is not None:
                 try_it_out_route = make_try_it_out_handler(
